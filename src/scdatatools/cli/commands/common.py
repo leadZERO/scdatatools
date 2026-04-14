@@ -27,6 +27,7 @@ def open_sc_dir(sc_dir: typing.Union[str, Path]) -> StarCitizen:
     """
     ctx = get_context()
     sc_dir = Path(sc_dir).expanduser()
+    p4k_file: str | None = None
 
     # Only attempt launcher-based auto-discovery (LIVE/PTU aliases) when the user did not pass a real path.
     # This avoids probing Windows/Wine install locations on Linux when sc_dir is already a directory/file.
@@ -39,6 +40,7 @@ def open_sc_dir(sc_dir: typing.Union[str, Path]) -> StarCitizen:
 
     if sc_dir.is_file():
         if sc_dir.suffix == ".p4k":
+            p4k_file = sc_dir.name
             sc_dir = sc_dir.parent
         else:
             sys.stderr.write(
@@ -47,7 +49,7 @@ def open_sc_dir(sc_dir: typing.Union[str, Path]) -> StarCitizen:
             sys.exit(1)
 
     try:
-        sc = StarCitizen(sc_dir, cache_dir=ctx.cache_dir)
+        sc = StarCitizen(sc_dir, p4k_file=p4k_file or "Data.p4k", cache_dir=ctx.cache_dir)
     except Exception as e:
         sys.stderr.write(f"Unable to open StarCitizen data: {e}\n")
         sys.exit(1)
