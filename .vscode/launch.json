@@ -1,0 +1,41 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+
+        {
+            "name": "Python Debugger: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Debug scdt p4k extract",
+            "type": "python",
+            "request": "launch",
+            "module": "scdatatools.cli",
+            "args": ["p4k", "x", "--output", "./output", "./Data.p4k"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": false
+        },
+        {
+            "name": "Debug scdt p4k extract (test mount, parallel + CryXml)",
+            "type": "python",
+            "request": "launch",
+            "module": "scdatatools.cli",
+            "args": [
+                "p4k", "x",
+                "--output", "/workspaces/scdatatools-test/output2",
+                "-c", "json",
+                "/workspaces/scdatatools-test/Data.p4k"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": false
+        }
+    ]
+}
