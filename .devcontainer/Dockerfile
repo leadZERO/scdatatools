@@ -1,4 +1,3 @@
 # Tags: https://github.com/devcontainers/images/tree/main/src/python
-# Use "3.x-bookworm" (not "1-3.x-bookworm"); the latter is not published for all Python minors.
-ARG VARIANT=3.13-bookworm
-FROM mcr.microsoft.com/devcontainers/python:${VARIANT}
+# Pin the base image directly (some devcontainer builders struggle to resolve ARGs in FROM).
+FROM mcr.microsoft.com/devcontainers/python:3.13-bookworm
