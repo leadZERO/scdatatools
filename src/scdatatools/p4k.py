@@ -1,4 +1,3 @@
-import line_profiler
 import fnmatch
 import io
 import logging
@@ -16,6 +15,16 @@ from Crypto.Cipher import AES
 
 from scdatatools import plugins
 from scdatatools.utils import norm_path
+
+try:
+    import line_profiler
+
+    _line_profile = line_profiler.profile
+except ImportError:
+
+    def _line_profile(func):
+        return func
+
 
 logger = logging.getLogger(__name__)
 ZIP_ZSTD = 100
@@ -289,7 +298,7 @@ class P4KFile(zipfile.ZipFile):
             self.NameToInfoLower[x.filename.casefold()] = x
             self.BaseNameToInfo.setdefault(x.filename.split(".", maxsplit=1)[0].casefold(), []).append(x)
 
-    @line_profiler.profile
+    @_line_profile
     def _RealGetContents(self):
         """Read in the table of contents for the ZIP file."""
         fp = self.fp
