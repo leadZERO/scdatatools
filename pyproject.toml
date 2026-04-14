@@ -14,33 +14,33 @@ keywords= ["scdatatools","star citizen", "CIG", "cloud imperium games", "squadro
 #packages = [
 #    { include = "scdatatools" }
 #]
-requires-python = ">=3.10,<3.12"
+requires-python = ">=3.11"
 dependencies = [
-    "fnvhash~=0.1.0",
+    "fnvhash~=0.2.1",
     "hexdump~=3.3",
-    "humanize~=4.11.0",
-    "numpy==1.24.3",
-    "packaging~=24.1",
-    "pillow~=10.4.0",
-    "pycryptodome~=3.21.0",
-    "pynubia~=0.3.0",
+    "humanize~=4.15.0",
+    "numpy~=2.4.0",
+    "packaging~=26.0",
+    "pillow~=12.2.0",
+    "pycryptodome~=3.23.0",
+    "pynubia~=0.3.1",
     "pyquaternion~=0.9.9",
     "pyrsi~=0.1.19",
-    "rich~=13.9.4",
-    "sentry-sdk~=1.5.8",
-    "tqdm~=4.66.6",
-    "xxhash~=3.5.0",
-    "zstandard~=0.23.0",
+    "rich~=15.0.0",
+    "sentry-sdk~=2.58.0",
+    "tqdm~=4.67.0",
+    "xxhash~=3.6.0",
+    "zstandard~=0.25.0",
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.29.0"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "ipython>=8.29.0",
-    "ruff>=0.7.2",
+    "ipython>=9.12.0",
+    "ruff>=0.15.10",
 ]
 
 [project.scripts]

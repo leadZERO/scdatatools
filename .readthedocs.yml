@@ -12,7 +12,9 @@ sphinx:
   builder: html
 
 build:
-  image: latest
+  os: ubuntu-24.04
+  tools:
+    python: "3.13"
 
 # Build documentation with MkDocs
 #mkdocs:
@@ -22,9 +24,7 @@ build:
 formats:
   - pdf
 
-# Optionally set the version of Python and requirements required to build your docs
 python:
-  version: 3.8
   install:
     - requirements: docs/requirements.txt
     - method: pip
