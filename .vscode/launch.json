@@ -14,28 +14,13 @@
         },
         {
             "name": "Debug scdt p4k extract",
-            "type": "python",
+            "type": "debugpy",
             "request": "launch",
             "module": "scdatatools.cli",
-            "args": ["p4k", "x", "--output", "./output", "./Data.p4k"],
-            "cwd": "${workspaceFolder}",
+            "args": ["p4k", "x", "-f Game2.dcb", "-1", "./Data.p4k"],
+            "cwd": "${workspaceFolder}/../data",
             "console": "integratedTerminal",
             "justMyCode": false
         },
-        {
-            "name": "Debug scdt p4k extract (test mount, parallel + CryXml)",
-            "type": "python",
-            "request": "launch",
-            "module": "scdatatools.cli",
-            "args": [
-                "p4k", "x",
-                "--output", "/workspaces/scdatatools-test/output2",
-                "-c", "json",
-                "/workspaces/scdatatools-test/Data.p4k"
-            ],
-            "cwd": "${workspaceFolder}",
-            "console": "integratedTerminal",
-            "justMyCode": false
-        }
     ]
 }

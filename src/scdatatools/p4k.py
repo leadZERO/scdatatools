@@ -314,9 +314,9 @@ class P4KFile(zipfile.ZipFile):
 
         # "concat" is zero, unless zip was concatenated to another file
         concat = endrec[zipfile._ECD_LOCATION] - size_cd - offset_cd
-        if endrec[zipfile._ECD_SIGNATURE] == zipfile.stringEndArchive64:
-            # If Zip64 extension structures are present, account for them
-            concat -= zipfile.sizeEndCentDir64 + zipfile.sizeEndCentDir64Locator
+        #if endrec[zipfile._ECD_SIGNATURE] == zipfile.stringEndArchive64:
+        #    # If Zip64 extension structures are present, account for them
+        #    concat -= zipfile.sizeEndCentDir64 + zipfile.sizeEndCentDir64Locator
 
         # self.start_dir:  Position of start of central directory
         self.start_dir = offset_cd + concat
