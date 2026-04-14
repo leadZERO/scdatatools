@@ -14,6 +14,9 @@ def get_library_folder(rsilauncher_log_file: typing.Union[Path, str] = None) -> 
     Returns a `Path` to the Library Folder of the StarCitizen installation directory, or None if it could not be
     determined
     """
+    wine_dir: typing.Optional[Path] = None
+    drive_c_dir: typing.Optional[Path] = None
+
     if platform == "linux":
         # Assume installed with lug-helper script: https://github.com/starcitizen-lug/lug-helper/tree/main
         gamedir_conf_path = Path(os.path.expandvars(r"$HOME/.config/starcitizen-lug/gamedir.conf"))
@@ -25,26 +28,30 @@ def get_library_folder(rsilauncher_log_file: typing.Union[Path, str] = None) -> 
             if lib_dir is not None and lib_dir.is_dir() and (lib_dir / "StarCitizen").is_dir():
                 return lib_dir
         else:
-            if rsilauncher_log_file is None:  # Oh no :(
-                # Check lug-helper Wine and system Wine paths
-                winedir_conf_path = Path(os.path.expandvars(r"$HOME/.config/starcitizen-lug/winedir.conf"))
-                if winedir_conf_path.is_file():  # lug-helper
-                    wine_dir = Path(winedir_conf_path.open("r", encoding="utf-8").read().rstrip())
-                else:  # System Wine
-                    wine_dir = Path(os.path.expandvars(r"$HOME/.wine"))
+            # Check lug-helper Wine and system Wine paths (needed for both log parsing and default folder fallback).
+            winedir_conf_path = Path(os.path.expandvars(r"$HOME/.config/starcitizen-lug/winedir.conf"))
+            candidate_wine_dir = (
+                Path(winedir_conf_path.open("r", encoding="utf-8").read().rstrip())
+                if winedir_conf_path.is_file()
+                else Path(os.path.expandvars(r"$HOME/.wine"))
+            )
 
-                if wine_dir.is_dir():
-                    drive_c_dir = wine_dir / "dosdevices" / "c:"
-                    user = os.getenv("USER")
-                    if drive_c_dir.is_dir() and user is not None:
-                        rsilauncher_appdata = drive_c_dir / "users" / user / "AppData" / "Roaming" / "rsilauncher"
-                        if rsilauncher_appdata.is_dir():
-                            for l in [rsilauncher_appdata / "log.log", rsilauncher_appdata / "logs" / "log.log"]:
-                                if l.is_file():
-                                    rsilauncher_log_file = l
-                                    break
-                            else:
-                                return None
+            if candidate_wine_dir.is_dir():
+                wine_dir = candidate_wine_dir
+                drive_c_dir = wine_dir / "dosdevices" / "c:"
+
+            if rsilauncher_log_file is None:
+                # Attempt to locate RSI Launcher logs under Wine.
+                user = os.getenv("USER")
+                if drive_c_dir is not None and drive_c_dir.is_dir() and user is not None:
+                    rsilauncher_appdata = drive_c_dir / "users" / user / "AppData" / "Roaming" / "rsilauncher"
+                    if rsilauncher_appdata.is_dir():
+                        for l in [rsilauncher_appdata / "log.log", rsilauncher_appdata / "logs" / "log.log"]:
+                            if l.is_file():
+                                rsilauncher_log_file = l
+                                break
+                        else:
+                            return None
 
     elif platform == "win32":
         if rsilauncher_log_file is None:
@@ -82,8 +89,10 @@ def get_library_folder(rsilauncher_log_file: typing.Union[Path, str] = None) -> 
                 # Handle path transformations
                 if lib_dir_str is not None:
                     if platform == "linux":
-                        drive_letter = lib_dir_str[:2]
-                        library_folder = wine_dir / "dosdevices" / drive_letter.lower() / lib_dir_str[:4].split("//")
+                        # Only attempt Windows->Wine path translation when we have a Wine prefix.
+                        if wine_dir is not None:
+                            drive_letter = lib_dir_str[:2]
+                            library_folder = wine_dir / "dosdevices" / drive_letter.lower() / lib_dir_str[:4].split("//")
                     elif platform == "win32":
                         library_folder = Path(lib_dir_str)
 
@@ -95,7 +104,8 @@ def get_library_folder(rsilauncher_log_file: typing.Union[Path, str] = None) -> 
     # could not determine the library folder from the launcher log, try the default path
     default_dir = None
     if platform == "linux":
-        default_dir = drive_c_dir / "Program Files" / "Roberts Space Industries"
+        if drive_c_dir is not None:
+            default_dir = drive_c_dir / "Program Files" / "Roberts Space Industries"
     elif platform == "win32":
         default_dir = Path(os.path.expandvars(r"%PROGRAMFILES%\Roberts Space Industries"))
     if default_dir is not None and default_dir.is_dir() and (default_dir / "StarCitizen").is_dir():

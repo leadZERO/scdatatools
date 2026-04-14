@@ -25,13 +25,18 @@ def open_sc_dir(sc_dir: typing.Union[str, Path]) -> StarCitizen:
     """Processes the `sc_dir` CLI argument and returns a `StarCitizen` object. This function will error and exit the
     program if it fails to open the given `sc_dir`.
     """
-    installed_versions = get_installed_sc_versions()
-    if str(sc_dir).upper() in installed_versions and not Path(sc_dir).is_dir():
-        sc_dir = installed_versions[sc_dir.upper()]
-        logger.debug(f"Using installed version {sc_dir}")
-
     ctx = get_context()
     sc_dir = Path(sc_dir).expanduser()
+
+    # Only attempt launcher-based auto-discovery (LIVE/PTU aliases) when the user did not pass a real path.
+    # This avoids probing Windows/Wine install locations on Linux when sc_dir is already a directory/file.
+    if not sc_dir.exists():
+        installed_versions = get_installed_sc_versions()
+        sc_dir_key = str(sc_dir).upper()
+        if sc_dir_key in installed_versions and not Path(sc_dir_key).is_dir():
+            sc_dir = installed_versions[sc_dir_key]
+            logger.debug(f"Using installed version {sc_dir}")
+
     if sc_dir.is_file():
         if sc_dir.suffix == ".p4k":
             sc_dir = sc_dir.parent
