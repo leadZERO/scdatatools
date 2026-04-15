@@ -1,8 +1,12 @@
 {
   "name": "scdatatools",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "context": ".."
+  "image": "mcr.microsoft.com/devcontainers/python:3.13-bookworm",
+  "workspaceFolder": "/workspaces/scdatatools",
+  "containerEnv": {
+    "HOME": "/home/vscode"
+  },
+  "remoteEnv": {
+    "HOME": "/home/vscode"
   },
   // Named Docker volume: same name on every machine; Docker picks the backing path per host (nothing under the repo).
   // First run: volume is empty — load test files with `docker run` (see reply) or copy from inside the container.
@@ -11,7 +15,7 @@
   ],
   "remoteUser": "vscode",
   "runArgs": ["--init"],
-  "postCreateCommand": "python -m pip install -U pip setuptools wheel && python -m pip install -e . && python -m pip install 'ipython>=9.12.0' 'line_profiler>=4.2.0' 'ruff>=0.15.10' debugpy",
+  "postCreateCommand": "bash -lc 'set -e; if [ ! -f \"$HOME/.gitconfig\" ]; then git config --global user.email \"nobody@example.com\" && git config --global user.name \"Dev Container\"; fi; python -m pip install -U pip setuptools wheel && python -m pip install -e . && python -m pip install \"ipython>=9.12.0\" \"line_profiler>=4.2.0\" \"ruff>=0.15.10\" debugpy'",
   "customizations": {
     "vscode": {
       "extensions": [
