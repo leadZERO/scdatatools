@@ -4,7 +4,6 @@ import ctypes
 import fnmatch
 import json
 import mmap
-import sys
 import typing
 from fileinput import filename
 from pathlib import Path
@@ -44,6 +43,12 @@ class DataCoreBinaryMMap(mmap.mmap):
 
 
 class DataCoreBinary:
+    """Parse Star Citizen DataCore (`.dcb`) binaries.
+
+    Supported header versions: **6** and **8** (v8 uses a wider per-record row with ``tag_offset``; see
+    :class:`scdatatools.forge.dftypes.Record`).
+    """
+
     def __init__(self, filename_or_data: typing.Union[str, Path, P4KFile, P4KExtFile, bytes, bytearray]):
         if isinstance(filename_or_data, bytes):
             self.raw_data = bytearray(filename_or_data)
@@ -87,7 +92,17 @@ class DataCoreBinary:
             self.data_mapping_definitions = _read_and_seek(
                 dftypes.DataMappingDefinition16 * self.header.data_mapping_definition_count
             )
-        self.records = _read_and_seek(dftypes.Record * self.header.record_definition_count)
+        nrec = self.header.record_definition_count
+        if self.header.version >= 8:
+            self.records = _read_and_seek(dftypes.Record * nrec)
+        else:
+            v6_arr = _read_and_seek(dftypes.RecordV6 * nrec)
+            rsz = ctypes.sizeof(dftypes.Record)
+            blob = bytearray(nrec * rsz)
+            for i in range(nrec):
+                blob[i * rsz : (i + 1) * rsz] = dftypes.pack_record_v6_to_unified_bytes(v6_arr[i])
+            self.records = (dftypes.Record * nrec).from_buffer_copy(bytes(blob))
+            setattr(self.records, "_dcb", self)
         self.values = {
             DataTypes.Int8: _read_and_seek(ctypes.c_int8 * self.header.int8_count),
             DataTypes.Int16: _read_and_seek(ctypes.c_int16 * self.header.int16_count),
@@ -123,7 +138,12 @@ class DataCoreBinary:
             for i in range(mapping.structure_count):
                 self.structure_instances.setdefault(mapping.structure_index, []).append(offset)
                 offset += struct_size
-        assert offset == len(self.raw_data)
+
+        if offset != len(self.raw_data):
+            raise ValueError(
+                f"DCB layout mismatch: offset={offset} file_len={len(self.raw_data)} "
+                f"delta={len(self.raw_data) - offset} version={self.header.version}"
+            )
 
         # TODO: Can these potentially be unified through a combined lookup scheme? Say the callee specifies what table
         #       to look into.
@@ -134,10 +154,11 @@ class DataCoreBinary:
         self.record_types = set()
         self.entities: dict[str, Record] = {}
         for r in self.records:
-            if r.type == "EntityClassDefinition":
-                self.entities[r.name] = r
             self.records_by_guid[r.id.value] = r
-            self.record_types.add(r.type)
+            record_type = r.type
+            self.record_types.add(record_type)
+            if record_type == "EntityClassDefinition":
+                self.entities[r.name] = r
         # self._records_by_path = benedict(keypath_separator='/')
 
     def get_structure_instance_from_offset(self, structure_index, offset):
@@ -185,7 +206,6 @@ class DataCoreBinary:
                 )
                 self._string_cache[offset] = bytes(self.raw_data[self.text_offset + offset : end]).decode(encoding)
             except ValueError:
-                sys.stderr.write(f"Invalid string offset: {offset}")
                 return ""
         return self._string_cache[offset]
 
@@ -210,7 +230,6 @@ class DataCoreBinary:
                 )
                 self._string_cache2[offset] = bytes(self.raw_data[self.text_offset2 + offset : end]).decode(encoding)
             except ValueError:
-                sys.stderr.write(f"Invalid string offset: {offset}")
                 return ""
         return self._string_cache2[offset]
 

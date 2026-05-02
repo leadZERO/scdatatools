@@ -431,14 +431,39 @@ class WeakPointer(Pointer, DataCoreBase):
         return {}
 
 
-class Record(Pointer, DataCoreNamed):
+class RecordV6(DataCoreBase):
+    """On-disk DataCore record row for versions prior to v8 (32 bytes)."""
+
     _fields_ = [
         ("name_offset", ctypes.c_uint32),
         ("filename_offset", ctypes.c_uint32),
         ("structure_index", ctypes.c_uint32),
         ("id", GUID),
         ("instance_index", ctypes.c_uint16),
-        ("other_index", ctypes.c_uint16),
+        ("struct_size", ctypes.c_uint16),
+    ]
+
+
+def pack_record_v6_to_unified_bytes(v6: "RecordV6") -> bytes:
+    """Build the 36-byte unified Record blob from a v6 row (insert tag_offset = -1)."""
+    return (
+        struct.pack("<IIiI", v6.name_offset, v6.filename_offset, -1, v6.structure_index)
+        + bytes(v6.id.raw_guid)
+        + struct.pack("<HH", v6.instance_index, v6.struct_size)
+    )
+
+
+class Record(Pointer, DataCoreNamed):
+    """Unified DataCore record (36 bytes): v8 on-disk layout; v6 rows are converted with tag_offset=-1."""
+
+    _fields_ = [
+        ("name_offset", ctypes.c_uint32),
+        ("filename_offset", ctypes.c_uint32),
+        ("tag_offset", ctypes.c_int32),
+        ("structure_index", ctypes.c_uint32),
+        ("id", GUID),
+        ("instance_index", ctypes.c_uint16),
+        ("struct_size", ctypes.c_uint16),
     ]
 
     def __init__(self, *args, **kwargs):
